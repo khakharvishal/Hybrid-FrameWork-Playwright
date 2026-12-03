@@ -4,39 +4,12 @@ pipeline {
 
     options {
         timestamps()
-    }
-
-    parameters {
-        choice(
-            name: 'TEST_SUITE',
-            choices: [
-                'test:e2e',
-                'test:master',
-                'test:sanity',
-                'test:regression',
-                'test:api',
-                'test:web',
-                'test:datadriven'
-            ],
-            description: 'Select the test suite'
-        )
-
-        choice(
-            name: 'BROWSER',
-            choices: ['chromium', 'firefox', 'webkit'],
-            description: 'Select browser'
-        )
-
-        choice(
-            name: 'MODE',
-            choices: ['headless', 'headed'],
-            description: 'Select execution mode'
-        )
+        skipDefaultCheckout(true)
     }
 
     environment {
+        CI = 'true'
         NODE_ENV = 'test'
-        CI = '1'
     }
 
     stages {
@@ -55,21 +28,13 @@ pipeline {
 
         stage('Install Playwright Browsers') {
             steps {
-                powershell 'npx playwright install'
+                powershell 'npx playwright install chromium'
             }
         }
 
         stage('Run Playwright Tests') {
             steps {
-                script {
-                    def suite = params.TEST_SUITE
-                    def browserFlag = "--project=${params.BROWSER}"
-                    def modeFlag = params.MODE == 'headed' ? '--headed' : ''
-
-                    powershell """
-                        npm run ${suite} -- ${browserFlag} ${modeFlag}
-                    """
-                }
+                powershell 'npx playwright test'
             }
         }
     }
@@ -77,32 +42,22 @@ pipeline {
     post {
         always {
             archiveArtifacts(
-                artifacts: 'reports/**,custom-report/**,allure-results/**',
+                artifacts: 'test-results/**,playwright-report/**',
                 allowEmptyArchive: true
             )
 
             junit(
-                testResults: 'reports/results.xml',
+                testResults: 'test-results/**/*.xml',
                 allowEmptyResults: true
             )
+        }
 
-            publishHTML([
-                allowMissing: true,
-                alwaysLinkToLastBuild: true,
-                keepAll: true,
-                reportDir: 'reports',
-                reportFiles: 'index.html',
-                reportName: 'Playwright HTML Report'
-            ])
+        success {
+            echo 'Playwright tests completed successfully!'
+        }
 
-            publishHTML([
-                allowMissing: true,
-                alwaysLinkToLastBuild: true,
-                keepAll: true,
-                reportDir: 'custom-report',
-                reportFiles: '*.html',
-                reportName: 'Custom Test Report'
-            ])
+        failure {
+            echo 'Playwright tests failed. Check the console output.'
         }
     }
 }
