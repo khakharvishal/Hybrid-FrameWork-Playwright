@@ -26,15 +26,15 @@ pipeline {
             }
         }
 
-        stage('Install Playwright Browsers') {
+        stage('Install Chromium Browser') {
             steps {
                 powershell 'npx playwright install chromium'
             }
         }
 
-        stage('Run Playwright Tests') {
+        stage('Run Playwright Tests on Chrome') {
             steps {
-                powershell 'npx playwright test'
+                powershell 'npx playwright test --project=chromium'
             }
         }
     }
@@ -53,11 +53,11 @@ pipeline {
         }
 
         success {
-            echo 'Playwright tests completed successfully!'
+            echo 'Playwright Chromium tests completed successfully!'
         }
 
         failure {
-            echo 'Playwright tests failed. Check the console output.'
+            echo 'Playwright Chromium tests failed. Check the console output.'
         }
     }
 }
